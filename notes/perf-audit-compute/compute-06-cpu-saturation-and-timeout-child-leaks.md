@@ -1,0 +1,3 @@
+# COMPUTE WINS #6 — CPU saturation + timeout child leaks
+
+12 cores 95-100% at idle sample (400 procs, 32.69GB RSS); Hermes gateway 165% CPU / 183 thr, Electron renderer 130%, Defender 180%, Unreal 34%. Timeout leaks proved: find.exe children alive 20+ min at 45-48% CPU after 180s exit 124; 10x 180s pre-exec guard wedges Dec 24. Fix: kill process tree on timeout, fix identity probe, queue heavy work. (LC-01, LC-03, LC-04)
