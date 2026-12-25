@@ -1,0 +1,4 @@
+# 10WH — Runtime hunt results & retractions
+
+Retracted: "FTS optimize 26.9×" = cold-vs-warm cache artifact (cold 549-850 ms; warm 16-20 ms identical on merged/unmerged copies; optimize took 125.7 s, merge 0.6-3 s → same warm 16-20 ms). Session-load 8.1 s likewise cold-cache.
+Real candidates: (1) FTS merge writer-lock hold (code PR), (2) MCP boot discovery 244 s, (3) synchronous FULL default 8.6→1.1 ms, (4) gateway loop GIL stalls 1957× median 9.4 s + 33% unclean restarts, (5) prompt_build 1.85 s p50/call, (6) Electron 1.58-1.72 GB + 3.55 MB preload, (7) cold skills prompt 12.4 s, (8) wire_wait 3.44 s = provider TTFT, not runtime.
