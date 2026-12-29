@@ -1529,18 +1529,29 @@ def _on_server_started(
     # Loop heartbeat watchdog (CF-1): a 2s call_later tick whose drift equals
     # any GIL stall, so a stalled-loop WS drop is diagnosable from the log.
     # call_later (not a task) dies with the loop — nothing to cancel.
+    # The drift says how long the loop was gone, not what held it: a daemon
+    # watcher on the same heartbeat writes every thread's stack (loop thread
+    # first) to <home>/logs/loop-stall-stacks.log once per stall past the
+    # threshold.
+    from hermes_cli.loop_stall_stacks import LoopStallStackMonitor, arm_loop_heartbeat
+
     _hb_interval = 2.0
     _hb_stall_threshold = 5.0
     _hb_loop = asyncio.get_running_loop()
+    _stall_monitor = None
+    try:
+        from hermes_constants import get_hermes_home
 
-    def _loop_heartbeat(expected: float) -> None:
-        now = _hb_loop.time()
-        drift = now - expected
-        if drift > _hb_stall_threshold:
-            _log.warning("event loop stalled %.1fs (GIL pressure suspected)", drift)
-        _hb_loop.call_later(_hb_interval, _loop_heartbeat, now + _hb_interval)
+        _stall_monitor = LoopStallStackMonitor(
+            Path(get_hermes_home()) / "logs" / "loop-stall-stacks.log",
+            threshold_s=_hb_stall_threshold, log=_log)
+        _stall_monitor.start(threading.get_ident())
+    except Exception:
+        _log.debug("loop stall stack monitor unavailable", exc_info=True)
+        _stall_monitor = None
+    arm_loop_heartbeat(_hb_loop, interval_s=_hb_interval, stall_threshold_s=_hb_stall_threshold,
+                       monitor=_stall_monitor, log=_log)
 
-    _hb_loop.call_later(_hb_interval, _loop_heartbeat, _hb_loop.time() + _hb_interval)
 
 
 def _windows_serve_loop_factory(config):
